@@ -86,3 +86,9 @@ Make sure to include your JWT Token as `Authorization: Bearer <TOKEN>` in the he
   - `GET /api/tasks?tags=bug,prod`
 - **PUT** `/api/tasks/:id` - Update task status/dueDate/etc.
 - **DELETE** `/api/tasks/:id` - Delete task.
+
+
+
+https://github.com/user-attachments/assets/451ff03a-f1af-4343-8578-d6c7d987dadb
+
+
