@@ -29,7 +29,7 @@ const registerUser = async (req, res, next) => {
     const hashedPassword = await bcrypt.hash(password, salt);
 
     // insert user into mysql
-    const [result] = await pool.query(
+    const [resultInsert] = await pool.query(
       "INSERT INTO users (email, password) VALUES (?, ?)",
       [email, hashedPassword]
     );
@@ -37,7 +37,7 @@ const registerUser = async (req, res, next) => {
     res.status(201).json({
       message: "User registered successfully",
       user: {
-        id: result.insertId,
+        id: resultInsert.insertId,
         email: email,
       },
     });
@@ -57,15 +57,15 @@ const loginUser = async (req, res, next) => {
     const { email, password } = req.body;
 
     // check if user exists
-    const [rows] = await pool.query("SELECT * FROM users WHERE email = ?", [
+    const [resultUser] = await pool.query("SELECT * FROM users WHERE email = ?", [
       email,
     ]);
 
-    if (rows.length === 0) {
+    if (resultUser.length === 0) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
 
-    const user = rows[0];
+    const user = resultUser[0];
 
     // compare passwords
     const isMatch = await bcrypt.compare(password, user.password);
@@ -93,16 +93,16 @@ const loginUser = async (req, res, next) => {
 const getProfile = async (req, res, next) => {
   try {
     // req.user is set by auth middleware
-    const [rows] = await pool.query(
+    const [result] = await pool.query(
       "SELECT id, email, created_at FROM users WHERE id = ?",
       [req.user.id]
     );
 
-    if (rows.length === 0) {
+    if (result.length === 0) {
       return res.status(404).json({ message: "User not found" });
     }
 
-    res.json({ user: rows[0] });
+    res.json({ user: result[0] });
   } catch (err) {
     next(err);
   }

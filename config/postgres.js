@@ -11,7 +11,7 @@ const pool = mysql.createPool({
   connectionLimit: 10,
 });
 
-const connectMySQL = async () => {
+const connectPostgres = async () => {
   try {
     const conn = await pool.getConnection();
     console.log("MySQL connected successfully");
@@ -40,4 +40,4 @@ const createUsersTable = async () => {
   }
 };
 
-module.exports = { pool, connectMySQL, createUsersTable };
+module.exports = { pool, connectPostgres, createUsersTable };

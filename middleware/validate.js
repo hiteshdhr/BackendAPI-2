@@ -28,6 +28,11 @@ const taskSchema = Joi.object({
     "date.format": "Due date must be a valid ISO date (YYYY-MM-DD)",
   }),
   status: Joi.string().valid("pending", "completed").optional(),
+  category: Joi.string().hex().length(24).optional().messages({
+    "string.hex": "Category ID must be a valid ObjectId",
+    "string.length": "Category ID must be exactly 24 characters long"
+  }),
+  tags: Joi.array().items(Joi.string()).optional(),
 });
 
 // for updates we don't need required fields
@@ -36,6 +41,8 @@ const taskUpdateSchema = Joi.object({
   description: Joi.string().allow("").optional(),
   dueDate: Joi.date().iso().optional(),
   status: Joi.string().valid("pending", "completed").optional(),
+  category: Joi.string().hex().length(24).optional(),
+  tags: Joi.array().items(Joi.string()).optional(),
 });
 
 module.exports = {

@@ -20,6 +20,16 @@ const taskSchema = new mongoose.Schema(
       enum: ["pending", "completed"],
       default: "pending",
     },
+    category: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Category",
+    },
+    tags: [
+      {
+        type: String,
+        trim: true,
+      },
+    ],
     // storing userId from postgres to link tasks to users
     userId: {
       type: Number,

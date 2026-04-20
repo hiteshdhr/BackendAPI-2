@@ -1,5 +1,7 @@
 const Task = require("../models/Task");
 const { taskSchema, taskUpdateSchema } = require("../middleware/validate");
+const { scheduleReminder, cancelReminder } = require("../utils/reminders");
+const { sendWebhookCompletion } = require("../utils/webhook");
 
 // Create a new task
 const createTask = async (req, res, next) => {
@@ -9,17 +11,22 @@ const createTask = async (req, res, next) => {
       return res.status(400).json({ message: error.details[0].message });
     }
 
-    const { title, description, dueDate, status } = req.body;
+    const { title, description, dueDate, status, category, tags } = req.body;
 
     const task = new Task({
       title,
       description,
       dueDate,
       status,
+      category,
+      tags: tags || [],
       userId: req.user.id, // from jwt token via auth middleware
     });
 
     await task.save();
+
+    // Schedule reminder if there is a due date
+    scheduleReminder(task);
 
     res.status(201).json({ message: "Task created", task });
   } catch (err) {
@@ -30,9 +37,24 @@ const createTask = async (req, res, next) => {
 // Get all tasks for the logged in user
 const getAllTasks = async (req, res, next) => {
   try {
-    const tasks = await Task.find({ userId: req.user.id }).sort({
-      createdAt: -1,
-    });
+    const { category, tags } = req.query;
+    const query = { userId: req.user.id };
+
+    if (category) {
+      query.category = category;
+    }
+
+    if (tags) {
+      // Split tags by comma to allow filtering by multiple tags logic here 
+      // i.e ?tags=urgent,work
+      const tagsArray = tags.split(',').map(tag => tag.trim());
+      query.tags = { $in: tagsArray };
+    }
+
+    const tasks = await Task.find(query)
+      .populate('category', 'name')
+      .sort({ createdAt: -1 });
+
     res.json({ tasks });
   } catch (err) {
     next(err);
@@ -91,7 +113,18 @@ const updateTask = async (req, res, next) => {
       req.params.id,
       { $set: req.body },
       { new: true } // return updated document
-    );
+    ).populate("category", "name");
+
+    // Handle webhooks and reminders
+    if (updatedTask.status === "completed" && task.status !== "completed") {
+      // Just marked completed
+      cancelReminder(updatedTask._id.toString());
+      // Don't wait for webhook to complete to not block user request
+      sendWebhookCompletion(updatedTask);
+    } else if (updatedTask.status !== "completed") {
+      // Re-schedule reminder to adapt to possible due date changes
+      scheduleReminder(updatedTask);
+    }
 
     res.json({ message: "Task updated", task: updatedTask });
   } catch (err) {
@@ -119,6 +152,7 @@ const deleteTask = async (req, res, next) => {
     }
 
     await Task.findByIdAndDelete(req.params.id);
+    cancelReminder(task._id.toString());
 
     res.json({ message: "Task deleted successfully" });
   } catch (err) {

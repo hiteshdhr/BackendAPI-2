@@ -5,10 +5,11 @@ const dotenv = require("dotenv");
 dotenv.config();
 
 const connectMongo = require("./config/mongo");
-const { connectMySQL, createUsersTable } = require("./config/postgres");
+const { connectPostgres, createUsersTable } = require("./config/postgres");
 
 const authRoutes = require("./routes/authRoutes");
 const taskRoutes = require("./routes/taskRoutes");
+const categoryRoutes = require("./routes/categoryRoutes");
 const errorHandler = require("./middleware/errorHandler");
 
 const app = express();
@@ -19,12 +20,13 @@ app.use(express.json());
 
 // connect to databases
 connectMongo();
-connectMySQL();
+connectPostgres();
 createUsersTable();
 
 // routes
 app.use("/api/auth", authRoutes);
 app.use("/api/tasks", taskRoutes);
+app.use("/api/categories", categoryRoutes);
 
 // basic route just to check if server is running
 app.get("/", (req, res) => {
